@@ -14,6 +14,42 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap"
     rel="stylesheet">
   <script src="https://kit.fontawesome.com/41e690e3f6.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .contenedorcontacto {
+      position: relative;
+    }
+
+    .toast-negracafe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      background-color: rgba(0, 0, 0, 0.8);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-size: 1.1rem;
+      padding: 22px 42px;
+      border-radius: 10px;
+      text-align: center;
+      z-index: 999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      width: max-content;
+      max-width: 85%;
+    }
+
+    .toast-negracafe.mostrar {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  </style>
 </head>
 
 <body class="body-contacto">
@@ -41,27 +77,35 @@
 
 
     <div class="contenedorcontacto">
-        <form>
+        <form id="formContacto">
             <p>Contactanos</p>
+
+            <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
+              <label for="campoWeb">No completar este campo</label>
+              <input type="text" id="campoWeb" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
             <div class="mb-3" id="primer-mb-3">
                 <label for="exampleNombreApellido" class="form-label">Nombre</label>
-                <input type="text" class="form-control" id="exampleName" aria-describedby="nameHelp">
+                <input type="text" class="form-control" id="exampleName" aria-describedby="nameHelp" required>
                 <div id="nameHelp" class="form-text"></div>
             </div>
             
             <div class="mb-3">
               <label for="exampleInputEmail1" class="form-label">Correo</label>
-              <input type="email" class="form-control" id="exampleInputEmail1" aria-describedby="emailHelp">
+              <input type="email" class="form-control" id="exampleInputEmail1" aria-describedby="emailHelp" required>
               <div id="emailHelp" class="form-text"></div>
             </div>
        
             <div class="mb-3">
               <label for="exampleInputMensaje" class="form-label">Mensaje</label>
-              <textarea type="text-area" class="form-control" id="exampleInputMensaje"></textarea>
+              <textarea type="text-area" class="form-control" id="exampleInputMensaje" required></textarea>
             </div>
             
-            <button type="submit" class="btn btn-primary">Enviar</button>
+            <button type="submit" class="btn btn-primary" id="botonEnviar">Enviar</button>
           </form>
+
+          <div class="toast-negracafe" id="toastConfirmacion">Mensaje enviado</div>
 
             <p class="contrataciones">Por contrataciones podés enviarnos un correo a negracafe1@gmail.com y descargar nuestro <a class="vinculorider" href="docs/Rider técnico Negra Café.pdf" download="">Rider técnico</a>
     </div>
@@ -69,4 +113,73 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-pprn3073KE6tl6bjs2QrFaJGz5/SUsLqktiwsUTF55Jfv3qYSDhgCecCxMW52nD2"
     crossorigin="anonymous"></script>
+
+    <script>
+      // --- Conexión a Supabase ---
+      const SUPABASE_URL = "https://bsejddxkxworcxkajzoh.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_i0YtrS4YKs8xKpS5iS3UzA__lOjy10s"; // reemplazar por la anon/public key del proyecto
+
+      const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const formContacto = document.getElementById('formContacto');
+      const botonEnviar = document.getElementById('botonEnviar');
+      const toast = document.getElementById('toastConfirmacion');
+
+      let toastTimeout = null;
+
+      function mostrarToast(texto) {
+        toast.textContent = texto;
+        toast.classList.add('mostrar');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('mostrar');
+        }, 3500);
+      }
+
+      formContacto.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const inputNombre = document.getElementById('exampleName');
+        const inputCorreo = document.getElementById('exampleInputEmail1');
+        const inputMensaje = document.getElementById('exampleInputMensaje');
+        const campoWeb = document.getElementById('campoWeb');
+
+        const nombre = inputNombre.value.trim();
+        const correo = inputCorreo.value.trim();
+        const mensaje = inputMensaje.value.trim();
+
+        if (!nombre || !correo || !mensaje) return;
+
+        // Honeypot: los bots suelen completar todos los campos, incluido
+        // este que está oculto para las personas. Si tiene valor, se
+        // finge un envío exitoso pero no se guarda nada en la base.
+        if (campoWeb.value.trim() !== '') {
+          inputNombre.value = '';
+          inputMensaje.value = '';
+          mostrarToast('Mensaje enviado');
+          return;
+        }
+
+        botonEnviar.disabled = true;
+
+        const { error } = await supabaseClient
+          .from('mensajes_contacto')
+          .insert([{ nombre: nombre, correo: correo, mensaje: mensaje }]);
+
+        botonEnviar.disabled = false;
+
+        if (error) {
+          console.error(error);
+          mostrarToast('Ocurrió un error, intentá de nuevo');
+          return;
+        }
+
+        // Se limpian nombre y mensaje. El correo queda cargado
+        // en el input y se pierde recién al actualizar la página.
+        inputNombre.value = '';
+        inputMensaje.value = '';
+
+        mostrarToast('Mensaje enviado');
+      });
+    </script>
 </body>

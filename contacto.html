@@ -49,6 +49,32 @@
       visibility: visible;
       transform: translate(-50%, -50%) scale(1);
     }
+
+    .email-copiable {
+      cursor: pointer;
+      user-select: text;
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      color: inherit;
+    }
+
+    .email-copiable:hover {
+      opacity: 0.75;
+    }
+
+    .toast-email {
+      position: fixed;
+      top: auto;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .toast-email.mostrar {
+      transform: translateX(-50%) scale(1);
+    }
   </style>
 </head>
 
@@ -107,7 +133,9 @@
 
           <div class="toast-negracafe" id="toastConfirmacion">Mensaje enviado</div>
 
-            <p class="contrataciones">Por contrataciones podés enviarnos un correo a negracafe1@gmail.com y descargar nuestro <a class="vinculorider" href="docs/Rider técnico Negra Café.pdf" download="">Rider técnico</a>
+            <p class="contrataciones">Por contrataciones podés enviarnos un correo a <span class="email-copiable" id="emailCopiable" data-email="negracafe1@gmail.com" title="Click para copiar">negracafe1@gmail.com</span> y descargar nuestro <a class="vinculorider" href="docs/Rider técnico Negra Café.pdf" download="">Rider técnico</a>
+
+          <div class="toast-negracafe toast-email" id="toastEmail">Copiado al portapapeles</div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
@@ -180,6 +208,41 @@
         inputMensaje.value = '';
 
         mostrarToast('Mensaje enviado');
+      });
+
+      // --- Copiar mail al portapapeles ---
+      const emailCopiable = document.getElementById('emailCopiable');
+      const toastEmail = document.getElementById('toastEmail');
+
+      let toastEmailTimeout = null;
+
+      function mostrarToastEmail() {
+        toastEmail.classList.add('mostrar');
+        clearTimeout(toastEmailTimeout);
+        toastEmailTimeout = setTimeout(() => {
+          toastEmail.classList.remove('mostrar');
+        }, 2500);
+      }
+
+      emailCopiable.addEventListener('click', async function () {
+        const texto = emailCopiable.dataset.email;
+
+        try {
+          await navigator.clipboard.writeText(texto);
+        } catch (err) {
+          // Fallback para navegadores/contextos sin soporte de Clipboard API
+          const textarea = document.createElement('textarea');
+          textarea.value = texto;
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.focus();
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+        }
+
+        mostrarToastEmail();
       });
     </script>
 </body>

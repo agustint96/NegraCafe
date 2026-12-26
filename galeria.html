@@ -64,6 +64,18 @@
         
     </div>
 
+    <div class="modal" id="mashup" tabindex="-1" aria-label="Del ensayo al vivo">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content mashup">
+          <video id="mashup-vivo" src="videos/vivo.mp4" preload="auto" playsinline></video>
+          <video id="mashup-ensayo" src="videos/ensayo.mp4" preload="auto" playsinline></video>
+          <input id="mashup-barra" type="range" min="0" step="any" value="0" aria-label="Mover el tiempo del tema">
+          <button id="mashup-play" type="button" aria-label="Reproducir" hidden><i class="fa-solid fa-play"></i></button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+      </div>
+    </div>
+
       <footer class="seccion">
       <div class="container">
         <div class="row">
@@ -94,6 +106,8 @@
       <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-pprn3073KE6tl6bjs2QrFaJGz5/SUsLqktiwsUTF55Jfv3qYSDhgCecCxMW52nD2"
         crossorigin="anonymous"></script>
+      <script src="js/scratch.js"></script>
+      <script src="js/mashup.js"></script>
 
 </body>
 </html>
